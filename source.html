@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three-Body Problem Simulation (Full 3D Physics)</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Toggle Button */
+        #toggleControls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 20;
+            background: rgba(20, 20, 30, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #toggleControls:hover {
+            background: rgba(40, 40, 60, 1);
+        }
+
+        /* Main Controls Menu */
+        #controls {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            background: rgba(20, 20, 30, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            width: 300px;
+            z-index: 10;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform-origin: top left;
+        }
+
+        #controls.hidden {
+            opacity: 0;
+            transform: scale(0.9) translateX(-20px);
+            pointer-events: none;
+        }
+
+        /* Quick Actions Bar (Always Visible) */
+        #quick-bar {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 30, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            z-index: 15;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .quick-btn {
+            background: transparent;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 8px;
+            border-radius: 50%;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+        }
+
+        /* Inactive Hover */
+        .quick-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* Active State */
+        .quick-btn.active {
+            color: #4facfe;
+            background: rgba(79, 172, 254, 0.15);
+        }
+
+        /* Active Hover - Brighter to indicate it's clicked/toggled */
+        .quick-btn.active:hover {
+            background: rgba(79, 172, 254, 0.4);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(79, 172, 254, 0.4);
+        }
+
+        .divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Custom Scrollbar */
+        #controls::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #controls::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 2px;
+        }
+
+        h1 {
+            font-size: 16px;
+            margin: 0 0 10px 0;
+            text-align: center;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #888;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 2px;
+        }
+
+        /* Body List Styling */
+        .body-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .body-row {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 6px;
+            gap: 8px;
+        }
+
+        .body-row.active-follow {
+            border: 1px solid rgba(79, 172, 254, 0.5);
+            background: rgba(79, 172, 254, 0.1);
+        }
+
+        .follow-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            color: #aaa;
+            font-size: 10px;
+        }
+
+        .follow-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .color-picker-wrapper {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            padding: 0;
+            margin: 0;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mass-slider-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .mass-label {
+            font-size: 9px;
+            color: #888;
+            margin-bottom: 2px;
+        }
+
+        /* General Controls */
+        .control-group {
+            margin-bottom: 10px;
+        }
+
+        .checkbox-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #ddd;
+        }
+
+        input[type="checkbox"] {
+            accent-color: #4facfe;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #444;
+            border-radius: 2px;
+            appearance: none;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #4facfe;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 1px solid #000;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button.action-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 11px;
+        }
+
+        button.action-btn:hover {
+            background: #444;
+            transform: translateY(-1px);
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: #000;
+        }
+
+        button.danger {
+            background: rgba(255, 0, 85, 0.2);
+            color: #ff88aa;
+            border: 1px solid rgba(255, 0, 85, 0.4);
+        }
+
+        button.danger:hover {
+            background: rgba(255, 0, 85, 0.4);
+            color: #fff;
+        }
+
+        .info {
+            margin-top: 15px;
+            font-size: 10px;
+            color: #666;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 10px;
+        }
+
+        #stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #555;
+            font-family: monospace;
+            font-size: 10px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body oncontextmenu="return false;">
+
+    <div id="toggleControls" onclick="toggleMenu()">
+        <span>⚙️ Settings</span>
+    </div>
+
+    <!-- Persistent Quick Bar at Bottom -->
+    <div id="quick-bar">
+        <button class="quick-btn" onclick="window.resetCamera()" title="Reset Camera">
+            <span style="font-size:16px">🎥</span>
+        </button>
+        <div class="divider"></div>
+        <button class="quick-btn active" id="quickAutoCenter" onclick="window.toggleAutoCenterFromQuick()"
+            title="Auto-Center">
+            <span>◎</span>
+        </button>
+        <button class="quick-btn active" id="quickAutoZoom" onclick="window.toggleAutoZoomFromQuick()"
+            title="Auto-Zoom">
+            <span>🔍</span>
+        </button>
+        <div class="divider"></div>
+        <button class="quick-btn" id="quickPause" onclick="window.togglePause()" title="Play/Pause">
+            <span>⏸</span>
+        </button>
+        <button class="quick-btn" onclick="window.resetSim('random')" title="Restart Random">
+            <span>↻</span>
+        </button>
+        <div class="divider"></div>
+        <button class="quick-btn" onclick="window.clearTrails()" title="Clear Trails" style="color: #ff88aa;">
+            <span>✕</span>
+        </button>
+    </div>
+
+    <div id="controls" class="hidden">
+        <h1>Three-Body Problem</h1>
+
+        <div class="button-row">
+            <button class="action-btn" onclick="window.resetSim('figure8')">Figure-8 (2D)</button>
+            <button class="action-btn" onclick="window.resetSim('random')">Chaotic (3D)</button>
+        </div>
+
+        <div class="section-title">Bodies & Tracking</div>
+
+        <div class="body-list" id="bodyListContainer">
+            <!-- JS populates this -->
+        </div>
+
+        <div class="button-row" style="margin-top:8px;">
+            <button class="action-btn" id="centroidBtn" onclick="window.setFollow(-1)">Track Centroid</button>
+            <button class="action-btn" onclick="window.resetCamera()">Reset Cam</button>
+        </div>
+
+        <div class="section-title">Camera Options</div>
+        <div class="checkbox-row">
+            <span>Auto-Center</span>
+            <input type="checkbox" id="autoCenterCheck" checked onchange="window.toggleAutoCenter(this.checked)">
+        </div>
+        <div class="checkbox-row">
+            <span>Auto-Zoom</span>
+            <input type="checkbox" id="autoZoomCheck" checked onchange="window.toggleAutoZoom(this.checked)">
+        </div>
+
+        <div class="section-title">Controls Config</div>
+        <div class="checkbox-row">
+            <span>Invert Rotation X</span>
+            <input type="checkbox" id="invertXCheck" onchange="window.toggleInvertX(this.checked)">
+        </div>
+        <div class="checkbox-row">
+            <span>Invert Rotation Y</span>
+            <input type="checkbox" id="invertYCheck" checked onchange="window.toggleInvertY(this.checked)">
+        </div>
+
+        <div class="section-title">Simulation</div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Speed</span>
+                <span id="speedVal" style="color:#aaa; font-size:11px;">1.0x</span>
+            </div>
+            <input type="range" id="speedSlider" min="0" max="3" step="0.1" value="1">
+        </div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Gravitational Constant</span>
+            </div>
+            <input type="range" id="gSlider" min="0.1" max="5" step="0.1" value="1">
+        </div>
+
+        <div class="section-title">Visuals</div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Trail Length</span>
+                <span id="trailVal" style="color:#aaa; font-size:11px;">∞</span>
+            </div>
+            <input type="range" id="trailSlider" min="0" max="2000" step="50" value="600" disabled>
+        </div>
+
+        <div class="checkbox-row">
+            <span>Infinite Trails</span>
+            <input type="checkbox" id="infiniteTrailsCheck" checked
+                onchange="window.toggleInfiniteTrails(this.checked)">
+        </div>
+
+        <div class="button-row">
+            <button class="action-btn" onclick="window.togglePause()" id="pauseBtn">Pause</button>
+            <button class="action-btn danger" onclick="window.clearTrails()">Clear Trails</button>
+        </div>
+
+        <div class="info">
+            <b>Right Drag:</b> Rotate &nbsp;|&nbsp; <b>Scroll:</b> Zoom<br>
+            <b>Left Drag:</b> Pan / Fling Body
+        </div>
+    </div>
+
+    <div id="stats">3D Starfield & Glow Enabled</div>
+
+    <canvas id="simCanvas"></canvas>
+
+    <script>
+        {
+            // --- Configuration & State ---
+
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d', { alpha: false });
+
+            let width, height;
+            let simTime = 0;
+
+            // Camera State
+            const camera = {
+                x: 0, y: 0, z: 0,
+                dist: 6,
+                yaw: 0,
+                pitch: Math.PI / 4,
+
+                // Flags
+                tracking: true,
+                autoZoom: true,
+                autoRotate: true
+            };
+
+            // Input Config
+            const inputConfig = {
+                invertX: false,
+                invertY: true
+            };
+
+            const FOCAL_LENGTH = 800;
+
+            // Physics Constants
+            let GRAVITY = 1.0;
+            const SOFTENING = 0.15;
+
+            // Simulation State
+            let bodies = [];
+            let stars = [];
+            let isPaused = false;
+            let timeSpeed = 1.0;
+            let trailLength = 600;
+            let infiniteTrails = true; // Default On
+            let followIndex = -1; // -1 = Centroid
+
+            // Interaction
+            let dragBodyIndex = -1;
+            let isDraggingBody = false;
+            let isDraggingCam = false;
+            let isRotatingCam = false;
+            let lastMousePos = { x: 0, y: 0 };
+
+            // --- Classes ---
+
+            class Body {
+                constructor(x, y, z, vx, vy, vz, mass, colorHex) {
+                    this.x = x; this.y = y; this.z = z;
+                    this.vx = vx; this.vy = vy; this.vz = vz;
+                    this.mass = mass;
+                    this.color = colorHex;
+                    this.history = [];
+                }
+
+                updateTrail() {
+                    if (this.history.length > 0) {
+                        const last = this.history[this.history.length - 1];
+                        const d = (this.x - last.x) ** 2 + (this.y - last.y) ** 2 + (this.z - last.z) ** 2;
+                        if (d < 0.0001) return;
+                    }
+                    this.history.push({ x: this.x, y: this.y, z: this.z });
+                    let limit = infiniteTrails ? 8000 : trailLength;
+                    if (this.history.length > limit) this.history.shift();
+                }
+            }
+
+            // --- Physics ---
+
+            function getDerivatives(state, currentBodies) {
+                const derivatives = [];
+                const n = currentBodies.length;
+
+                for (let i = 0; i < n; i++) {
+                    const baseIdx = i * 6;
+                    const x = state[baseIdx];
+                    const y = state[baseIdx + 1];
+                    const z = state[baseIdx + 2];
+                    const vx = state[baseIdx + 3];
+                    const vy = state[baseIdx + 4];
+                    const vz = state[baseIdx + 5];
+
+                    let ax = 0, ay = 0, az = 0;
+
+                    for (let j = 0; j < n; j++) {
+                        if (i === j) continue;
+                        const jIdx = j * 6;
+                        const dx = state[jIdx] - x;
+                        const dy = state[jIdx + 1] - y;
+                        const dz = state[jIdx + 2] - z;
+                        const distSq = dx * dx + dy * dy + dz * dz;
+                        const force = (GRAVITY * currentBodies[j].mass) / Math.pow(distSq + SOFTENING * SOFTENING, 1.5);
+                        ax += dx * force;
+                        ay += dy * force;
+                        az += dz * force;
+                    }
+                    derivatives.push(vx, vy, vz, ax, ay, az);
+                }
+                return derivatives;
+            }
+
+            function stepPhysics(dt) {
+                let state = [];
+                bodies.forEach(b => state.push(b.x, b.y, b.z, b.vx, b.vy, b.vz));
+
+                const k1 = getDerivatives(state, bodies);
+                const stateK2 = state.map((val, i) => val + k1[i] * dt * 0.5);
+                const k2 = getDerivatives(stateK2, bodies);
+                const stateK3 = state.map((val, i) => val + k2[i] * dt * 0.5);
+                const k3 = getDerivatives(stateK3, bodies);
+                const stateK4 = state.map((val, i) => val + k3[i] * dt);
+                const k4 = getDerivatives(stateK4, bodies);
+
+                for (let i = 0; i < bodies.length; i++) {
+                    if (isDraggingBody && i === dragBodyIndex) {
+                        bodies[i].updateTrail();
+                        continue;
+                    }
+                    const idx = i * 6;
+                    bodies[i].x += (dt / 6) * (k1[idx] + 2 * k2[idx] + 2 * k3[idx] + k4[idx]);
+                    bodies[i].y += (dt / 6) * (k1[idx + 1] + 2 * k2[idx + 1] + 2 * k3[idx + 1] + k4[idx + 1]);
+                    bodies[i].z += (dt / 6) * (k1[idx + 2] + 2 * k2[idx + 2] + 2 * k3[idx + 2] + k4[idx + 2]);
+                    bodies[i].vx += (dt / 6) * (k1[idx + 3] + 2 * k2[idx + 3] + 2 * k3[idx + 3] + k4[idx + 3]);
+                    bodies[i].vy += (dt / 6) * (k1[idx + 4] + 2 * k2[idx + 4] + 2 * k3[idx + 4] + k4[idx + 4]);
+                    bodies[i].vz += (dt / 6) * (k1[idx + 5] + 2 * k2[idx + 5] + 2 * k3[idx + 5] + k4[idx + 5]);
+                    bodies[i].updateTrail();
+                }
+            }
+
+            // --- 3D Projection ---
+
+            function project(x, y, z) {
+                const dx = x - camera.x;
+                const dy = y - camera.y;
+                const dz = z - camera.z;
+
+                // Yaw
+                const sinY = Math.sin(-camera.yaw);
+                const cosY = Math.cos(-camera.yaw);
+                const x1 = dx * cosY - dy * sinY;
+                const y1 = dx * sinY + dy * cosY;
+                const z1 = dz;
+
+                // Pitch
+                const sinP = Math.sin(camera.pitch);
+                const cosP = Math.cos(camera.pitch);
+                const x2 = x1;
+                const y2 = y1 * sinP - z1 * cosP;
+                const z2 = y1 * cosP + z1 * sinP + camera.dist;
+
+                if (z2 < 0.1) return null;
+
+                const scale = FOCAL_LENGTH / z2;
+                const projX = (width / 2) + x2 * scale;
+                const projY = (height / 2) + y2 * scale;
+
+                if (!Number.isFinite(projX) || !Number.isFinite(projY) || !Number.isFinite(scale)) return null;
+
+                return { x: projX, y: projY, scale: scale, depth: z2 };
+            }
+
+            function getRay(sx, sy) {
+                const nx = (sx - width / 2) / FOCAL_LENGTH;
+                const ny = (sy - height / 2) / FOCAL_LENGTH;
+                const vDir = { x: nx, y: ny, z: 1 };
+
+                const sinP = Math.sin(-camera.pitch);
+                const cosP = Math.cos(-camera.pitch);
+                const pDir = {
+                    x: vDir.x,
+                    y: vDir.y * cosP - vDir.z * sinP,
+                    z: vDir.y * sinP + vDir.z * cosP
+                };
+
+                const sinY = Math.sin(camera.yaw);
+                const cosY = Math.cos(camera.yaw);
+                const wDir = {
+                    x: pDir.x * cosY - pDir.y * sinY,
+                    y: pDir.x * sinY + pDir.y * cosY,
+                    z: pDir.z
+                };
+
+                const vOrigin = { x: 0, y: 0, z: -camera.dist };
+                const pOrigin = {
+                    x: vOrigin.x,
+                    y: vOrigin.y * cosP - vOrigin.z * sinP,
+                    z: vOrigin.y * sinP + vOrigin.z * cosP
+                };
+                const wOriginRel = {
+                    x: pOrigin.x * cosY - pOrigin.y * sinY,
+                    y: pOrigin.x * sinY + pOrigin.y * cosY,
+                    z: pOrigin.z
+                };
+                const wOrigin = {
+                    x: wOriginRel.x + camera.x,
+                    y: wOriginRel.y + camera.y,
+                    z: wOriginRel.z + camera.z
+                };
+
+                return { origin: wOrigin, dir: wDir };
+            }
+
+            function intersectPlane(ray, planeZ) {
+                if (Math.abs(ray.dir.z) < 0.0001) return null;
+                const t = (planeZ - ray.origin.z) / ray.dir.z;
+                if (t < 0) return null;
+                return {
+                    x: ray.origin.x + ray.dir.x * t,
+                    y: ray.origin.y + ray.dir.y * t,
+                    z: planeZ
+                };
+            }
+
+            // --- Camera Logic ---
+
+            function updateCamera(dt) {
+                let targetX = 0, targetY = 0, targetZ = 0;
+                let targetDist = camera.dist;
+
+                if (followIndex !== -1 && bodies[followIndex]) {
+                    const b = bodies[followIndex];
+                    targetX = b.x; targetY = b.y; targetZ = b.z;
+                    targetDist = 4.0;
+                } else if (bodies.length > 0) {
+                    // Centroid
+                    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                    bodies.forEach(b => {
+                        if (b.x < minX) minX = b.x; if (b.x > maxX) maxX = b.x;
+                        if (b.y < minY) minY = b.y; if (b.y > maxY) maxY = b.y;
+                        if (b.z < minZ) minZ = b.z; if (b.z > maxZ) maxZ = b.z;
+                    });
+                    targetX = (minX + maxX) / 2;
+                    targetY = (minY + maxY) / 2;
+                    targetZ = (minZ + maxZ) / 2;
+                    const maxSpan = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 2.0);
+                    targetDist = maxSpan * 1.5 + 4.0;
+                }
+
+                const lerpSpeed = 2.0 * dt;
+                if (camera.tracking) {
+                    const posLerp = (followIndex !== -1) ? 5.0 * dt : 2.0 * dt;
+                    camera.x += (targetX - camera.x) * posLerp;
+                    camera.y += (targetY - camera.y) * posLerp;
+                    camera.z += (targetZ - camera.z) * posLerp;
+                }
+                if (camera.autoZoom) {
+                    camera.dist += (targetDist - camera.dist) * lerpSpeed;
+                }
+                if (camera.autoRotate) {
+                    camera.yaw += 0.05 * dt;
+                }
+            }
+
+            // --- Rendering ---
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function drawAxes() {
+                const offset = 60;
+                const cx = offset;
+                const cy = height - offset;
+                ctx.lineWidth = 2;
+
+                function getGizmoVec(vx, vy, vz) {
+                    const sinY = Math.sin(-camera.yaw);
+                    const cosY = Math.cos(-camera.yaw);
+                    const x1 = vx * cosY - vy * sinY;
+                    const y1 = vx * sinY + vy * cosY;
+                    const z1 = vz;
+                    const sinP = Math.sin(camera.pitch);
+                    const cosP = Math.cos(camera.pitch);
+                    return { x: x1, y: y1 * sinP - z1 * cosP };
+                }
+
+                const xVec = getGizmoVec(1, 0, 0);
+                const yVec = getGizmoVec(0, 1, 0);
+                const zVec = getGizmoVec(0, 0, 1);
+                const len = 40;
+
+                ctx.strokeStyle = '#ff3333'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + xVec.x * len, cy + xVec.y * len); ctx.stroke();
+                ctx.strokeStyle = '#33ff33'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + yVec.x * len, cy + yVec.y * len); ctx.stroke();
+                ctx.strokeStyle = '#3333ff'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + zVec.x * len, cy + zVec.y * len); ctx.stroke();
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText('X', cx + xVec.x * (len + 10), cy + xVec.y * (len + 10));
+                ctx.fillText('Y', cx + yVec.x * (len + 10), cy + yVec.y * (len + 10));
+                ctx.fillText('Z', cx + zVec.x * (len + 10), cy + zVec.y * (len + 10));
+            }
+
+            function generateStars() {
+                stars = [];
+                for (let i = 0; i < 400; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const r = 400 + Math.random() * 200;
+                    stars.push({
+                        x: r * Math.sin(phi) * Math.cos(theta),
+                        y: r * Math.sin(phi) * Math.sin(theta),
+                        z: r * Math.cos(phi),
+                        size: Math.random() * 1.5,
+                        opacity: 0.3 + Math.random() * 0.7
+                    });
+                }
+            }
+
+            function drawStars() {
+                ctx.fillStyle = '#fff';
+                stars.forEach(s => {
+                    const p = project(s.x, s.y, s.z);
+                    if (p) {
+                        ctx.globalAlpha = s.opacity * (1 - Math.min(1, p.depth / 1000));
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, s.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+                ctx.globalAlpha = 1.0;
+            }
+
+            function drawConnections(screenPoints) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+
+                for (let i = 0; i < screenPoints.length; i++) {
+                    for (let j = i + 1; j < screenPoints.length; j++) {
+                        const p1 = screenPoints[i];
+                        const p2 = screenPoints[j];
+                        if (p1 && p2) {
+                            ctx.moveTo(p1.x, p1.y);
+                            ctx.lineTo(p2.x, p2.y);
+                        }
+                    }
+                }
+                ctx.stroke();
+            }
+
+            function draw() {
+                ctx.fillStyle = '#050505';
+                ctx.fillRect(0, 0, width, height);
+
+                drawStars();
+
+                const drawList = bodies.map((b, i) => ({ body: b, index: i, proj: project(b.x, b.y, b.z) }));
+                drawList.sort((a, b) => (b.proj ? b.proj.depth : 0) - (a.proj ? a.proj.depth : 0));
+
+                const projectedPoints = drawList.map(item => item.proj);
+                drawConnections(projectedPoints);
+
+                ctx.globalCompositeOperation = 'screen';
+
+                drawList.forEach(item => {
+                    const b = item.body;
+                    if (b.history.length > 1) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = b.color;
+                        ctx.lineWidth = 1.5;
+                        let started = false;
+                        for (const pt of b.history) {
+                            const p = project(pt.x, pt.y, pt.z);
+                            if (p) {
+                                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                                else { ctx.lineTo(p.x, p.y); }
+                            }
+                        }
+                        ctx.stroke();
+                    }
+
+                    const p = item.proj;
+                    if (!p) return;
+
+                    const rWorld = Math.max(0.08, Math.sqrt(b.mass) * 0.1);
+                    const rScreen = Math.max(2, rWorld * p.scale);
+
+                    if (Number.isFinite(rScreen) && rScreen > 0) {
+                        try {
+                            const grad = ctx.createRadialGradient(p.x, p.y, rScreen * 0.1, p.x, p.y, rScreen * 6);
+                            grad.addColorStop(0, b.color);
+                            grad.addColorStop(0.2, b.color);
+                            grad.addColorStop(1, 'rgba(0,0,0,0)');
+                            ctx.fillStyle = grad;
+                            ctx.beginPath(); ctx.arc(p.x, p.y, rScreen * 6, 0, Math.PI * 2); ctx.fill();
+                        } catch (e) { }
+                    }
+                });
+
+                ctx.globalCompositeOperation = 'source-over';
+
+                drawList.forEach(item => {
+                    const b = item.body;
+                    const p = item.proj;
+                    if (!p) return;
+
+                    const rWorld = Math.max(0.08, Math.sqrt(b.mass) * 0.1);
+                    const rScreen = Math.max(2, rWorld * p.scale);
+
+                    const pulse = 0.8 + Math.sin(simTime * 5) * 0.1;
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, rScreen * pulse, 0, Math.PI * 2); ctx.fill();
+
+                    if ((item.index === dragBodyIndex && isDraggingBody) || item.index === followIndex) {
+                        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.arc(p.x, p.y, rScreen + 10, 0, Math.PI * 2); ctx.stroke();
+                        if (item.index === followIndex) {
+                            ctx.fillStyle = '#fff';
+                            ctx.font = '10px sans-serif';
+                            ctx.fillText("TRACKING", p.x + 15, p.y - 15);
+                        }
+                    }
+                });
+
+                drawAxes();
+            }
+
+            // --- UI & Logic ---
+
+            window.toggleMenu = function () {
+                document.getElementById('controls').classList.toggle('hidden');
+            }
+
+            window.toggleAutoCenter = function (checked) {
+                camera.tracking = checked;
+                updateQuickBar();
+            }
+
+            window.toggleAutoCenterFromQuick = function () {
+                camera.tracking = !camera.tracking;
+                document.getElementById('autoCenterCheck').checked = camera.tracking;
+                updateQuickBar();
+            }
+
+            window.toggleAutoZoom = function (checked) {
+                camera.autoZoom = checked;
+                updateQuickBar();
+            }
+
+            window.toggleAutoZoomFromQuick = function () {
+                camera.autoZoom = !camera.autoZoom;
+                document.getElementById('autoZoomCheck').checked = camera.autoZoom;
+                updateQuickBar();
+            }
+
+            function updateQuickBar() {
+                const acBtn = document.getElementById('quickAutoCenter');
+                if (camera.tracking) acBtn.classList.add('active');
+                else acBtn.classList.remove('active');
+
+                const azBtn = document.getElementById('quickAutoZoom');
+                if (camera.autoZoom) azBtn.classList.add('active');
+                else azBtn.classList.remove('active');
+            }
+
+            window.toggleInfiniteTrails = function (checked) {
+                infiniteTrails = checked;
+                document.getElementById('trailSlider').disabled = checked;
+                document.getElementById('trailVal').innerText = checked ? "∞" : trailLength;
+            }
+
+            window.toggleInvertX = function (checked) {
+                inputConfig.invertX = checked;
+            }
+
+            window.toggleInvertY = function (checked) {
+                inputConfig.invertY = checked;
+            }
+
+            window.setFollow = function (idx) {
+                followIndex = idx;
+                updateBodyUI();
+
+                const centroidBtn = document.getElementById('centroidBtn');
+                if (idx === -1) {
+                    centroidBtn.classList.add('primary');
+                    camera.autoZoom = true;
+                    document.getElementById('autoZoomCheck').checked = true;
+                } else {
+                    centroidBtn.classList.remove('primary');
+                    camera.autoZoom = false;
+                    document.getElementById('autoZoomCheck').checked = false;
+                }
+                camera.tracking = true;
+                document.getElementById('autoCenterCheck').checked = true;
+                updateQuickBar();
+            }
+
+            window.updateColor = function (idx, val) {
+                if (bodies[idx]) bodies[idx].color = val;
+            }
+
+            window.updateMass = function (idx, val) {
+                if (bodies[idx]) bodies[idx].mass = parseFloat(val);
+            }
+
+            function updateBodyUI() {
+                const container = document.getElementById('bodyListContainer');
+                container.innerHTML = '';
+
+                bodies.forEach((b, i) => {
+                    const row = document.createElement('div');
+                    row.className = `body-row ${i === followIndex ? 'active-follow' : ''}`;
+
+                    const trackBtn = document.createElement('button');
+                    trackBtn.className = 'follow-btn';
+                    trackBtn.innerHTML = '🎯';
+                    trackBtn.title = "Follow this body";
+                    trackBtn.onclick = () => window.setFollow(i);
+                    if (i === followIndex) trackBtn.style.color = '#fff';
+
+                    const colorWrap = document.createElement('div');
+                    colorWrap.className = 'color-picker-wrapper';
+                    colorWrap.style.backgroundColor = b.color;
+
+                    const colorInput = document.createElement('input');
+                    colorInput.type = 'color';
+                    colorInput.value = b.color;
+                    colorInput.oninput = (e) => {
+                        b.color = e.target.value;
+                        colorWrap.style.backgroundColor = e.target.value;
+                    };
+                    colorWrap.appendChild(colorInput);
+
+                    const massContainer = document.createElement('div');
+                    massContainer.className = 'mass-slider-container';
+
+                    const massLabel = document.createElement('div');
+                    massLabel.className = 'mass-label';
+                    massLabel.innerText = `Mass: ${b.mass.toFixed(1)}`;
+
+                    const massSlider = document.createElement('input');
+                    massSlider.type = 'range';
+                    massSlider.min = 0.1;
+                    massSlider.max = 5.0;
+                    massSlider.step = 0.1;
+                    massSlider.value = b.mass;
+                    massSlider.oninput = (e) => {
+                        const val = parseFloat(e.target.value);
+                        b.mass = val;
+                        massLabel.innerText = `Mass: ${val.toFixed(1)}`;
+                    };
+
+                    massContainer.appendChild(massLabel);
+                    massContainer.appendChild(massSlider);
+
+                    row.appendChild(trackBtn);
+                    row.appendChild(colorWrap);
+                    row.appendChild(massContainer);
+
+                    container.appendChild(row);
+                });
+
+                const centroidBtn = document.getElementById('centroidBtn');
+                if (followIndex === -1) centroidBtn.classList.add('primary');
+                else centroidBtn.classList.remove('primary');
+            }
+
+            window.resetCamera = function () {
+                camera.pitch = Math.PI / 4;
+                camera.yaw = 0;
+                camera.dist = 6;
+                camera.tracking = true;
+                camera.autoZoom = true;
+                camera.autoRotate = true;
+
+                document.getElementById('autoCenterCheck').checked = true;
+                document.getElementById('autoZoomCheck').checked = true;
+                updateQuickBar();
+                isDraggingCam = false;
+                isRotatingCam = false;
+            }
+
+            window.resetSim = function (type) {
+                // Save existing configs (mass, color) to preserve on reset
+                let savedConfigs = [];
+                if (bodies.length > 0) {
+                    savedConfigs = bodies.map(b => ({ color: b.color, mass: b.mass }));
+                }
+
+                bodies = [];
+                isPaused = false;
+                followIndex = -1;
+                document.getElementById('pauseBtn').innerText = "Pause";
+                updatePauseButton();
+
+                // Only reset camera on hard resets or mode switches if desired
+                // For general 'reset simulation positions' we might want to keep view?
+                // User requested reset button that keeps colors/masses. 
+                // The resetSim function is used by the refresh button.
+
+                const palette = ['#ff0055', '#00f2fe', '#ffe700'];
+
+                if (type === 'figure8') {
+                    const x1 = 0.97000436, y1 = -0.24308753;
+                    const vx1 = 0.46620368, vy1 = 0.43236573;
+                    const vx3 = -2 * vx1, vy3 = -2 * vy1;
+                    bodies.push(new Body(x1, y1, 0, vx1, vy1, 0, 1, palette[0]));
+                    bodies.push(new Body(-x1, -y1, 0, vx1, vy1, 0, 1, palette[1]));
+                    bodies.push(new Body(0, 0, 0, vx3, vy3, 0, 1, palette[2]));
+                    GRAVITY = 1.0;
+                } else if (type === 'random') {
+                    for (let i = 0; i < 3; i++) {
+                        const x = (Math.random() - 0.5) * 3;
+                        const y = (Math.random() - 0.5) * 3;
+                        const z = (Math.random() - 0.5) * 3;
+                        const vx = (Math.random() - 0.5) * 0.5;
+                        const vy = (Math.random() - 0.5) * 0.5;
+                        const vz = (Math.random() - 0.5) * 0.5;
+                        bodies.push(new Body(x, y, z, vx, vy, vz, 1.0, palette[i]));
+                    }
+                }
+
+                // Re-apply saved configs if available
+                if (savedConfigs.length > 0) {
+                    bodies.forEach((b, i) => {
+                        if (savedConfigs[i]) {
+                            b.color = savedConfigs[i].color;
+                            b.mass = savedConfigs[i].mass;
+                        }
+                    });
+                } else {
+                    generateStars(); // Only gen stars on full hard reset first run
+                }
+
+                document.getElementById('gSlider').value = 1;
+                updateBodyUI();
+            }
+
+            window.clearTrails = function () { bodies.forEach(b => b.history = []); }
+
+            window.togglePause = function () {
+                isPaused = !isPaused;
+                document.getElementById('pauseBtn').innerText = isPaused ? "Play" : "Pause";
+                updatePauseButton();
+            }
+
+            function updatePauseButton() {
+                const btn = document.getElementById('quickPause');
+                btn.innerHTML = isPaused ? '<span>▶</span>' : '<span>⏸</span>';
+            }
+
+            // Loop
+            let lastTime = 0;
+            if (window.threeBodyReqId) cancelAnimationFrame(window.threeBodyReqId);
+
+            function loop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min((timestamp - lastTime) / 1000, 0.1) * timeSpeed;
+                lastTime = timestamp;
+                if (!isPaused) {
+                    stepPhysics(dt);
+                    simTime += dt;
+                }
+                updateCamera(dt);
+                draw();
+                window.threeBodyReqId = requestAnimationFrame(loop);
+            }
+
+            // Input
+            window.addEventListener('resize', resize);
+
+            canvas.addEventListener('mousedown', e => {
+                if (e.button === 2) {
+                    camera.autoRotate = false;
+                    isRotatingCam = true;
+                    lastMousePos.screenX = e.clientX;
+                    lastMousePos.screenY = e.clientY;
+                    return;
+                }
+
+                const ray = getRay(e.clientX, e.clientY);
+                let minDist = 0.5;
+                let idx = -1;
+                bodies.forEach((b, i) => {
+                    const obx = b.x - ray.origin.x;
+                    const oby = b.y - ray.origin.y;
+                    const obz = b.z - ray.origin.z;
+                    const dot = obx * ray.dir.x + oby * ray.dir.y + obz * ray.dir.z;
+                    const cx = ray.origin.x + ray.dir.x * dot;
+                    const cy = ray.origin.y + ray.dir.y * dot;
+                    const cz = ray.origin.z + ray.dir.z * dot;
+                    const d = Math.sqrt((cx - b.x) ** 2 + (cy - b.y) ** 2 + (cz - b.z) ** 2);
+                    if (dot > 0 && d < minDist) { minDist = d; idx = i; }
+                });
+
+                if (idx !== -1) {
+                    dragBodyIndex = idx;
+                    isDraggingBody = true;
+                    isPaused = true;
+                } else {
+                    isDraggingCam = true;
+                    camera.tracking = false;
+                    document.getElementById('autoCenterCheck').checked = false;
+                    updateQuickBar();
+
+                    lastMousePos.screenX = e.clientX;
+                    lastMousePos.screenY = e.clientY;
+                }
+                lastMousePos.screenX = e.clientX;
+                lastMousePos.screenY = e.clientY;
+            });
+
+            canvas.addEventListener('mousemove', e => {
+                if (isDraggingBody && dragBodyIndex !== -1) {
+                    const ray = getRay(e.clientX, e.clientY);
+                    const targetZ = bodies[dragBodyIndex].z;
+                    const hit = intersectPlane(ray, targetZ);
+                    if (hit) {
+                        bodies[dragBodyIndex].x = hit.x;
+                        bodies[dragBodyIndex].y = hit.y;
+                        bodies[dragBodyIndex].vx = 0; bodies[dragBodyIndex].vy = 0; bodies[dragBodyIndex].vz = 0;
+                        bodies[dragBodyIndex].history = [];
+                    }
+                } else if (isRotatingCam) {
+                    const dx = e.clientX - lastMousePos.screenX;
+                    const dy = e.clientY - lastMousePos.screenY;
+
+                    const xMult = inputConfig.invertX ? -1 : 1;
+                    const yMult = inputConfig.invertY ? -1 : 1;
+
+                    camera.yaw -= dx * 0.005 * xMult;
+                    camera.pitch -= dy * 0.005 * yMult;
+                    camera.pitch = Math.max(0.1, Math.min(Math.PI - 0.1, camera.pitch));
+                    lastMousePos.screenX = e.clientX;
+                    lastMousePos.screenY = e.clientY;
+                } else if (isDraggingCam) {
+                    const dx = e.clientX - lastMousePos.screenX;
+                    const dy = e.clientY - lastMousePos.screenY;
+                    const scale = camera.dist * 0.002;
+
+                    const sinY = Math.sin(camera.yaw);
+                    const cosY = Math.cos(camera.yaw);
+                    const sinP = Math.sin(camera.pitch);
+                    const cosP = Math.cos(camera.pitch);
+
+                    // New Panning Logic
+                    const Rx = cosY;
+                    const Ry = sinY;
+                    const Fx = -sinY;
+                    const Fy = cosY;
+
+                    // Screen X moves along Right Vector (Rx, Ry)
+                    camera.x -= dx * Rx * scale;
+                    camera.y -= dx * Ry * scale;
+
+                    // Screen Y moves along Forward/Up projected vector
+                    // dy>0 (Down) -> move camera Up (Forward) on plane
+                    camera.x += dy * Fx * scale * sinP;
+                    camera.y += dy * Fy * scale * sinP;
+                    camera.z += dy * scale * cosP;
+
+                    lastMousePos.screenX = e.clientX;
+                    lastMousePos.screenY = e.clientY;
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDraggingBody) { isDraggingBody = false; dragBodyIndex = -1; isPaused = false; document.getElementById('pauseBtn').innerText = "Pause"; updatePauseButton(); }
+                isDraggingCam = false;
+                isRotatingCam = false;
+            });
+
+            canvas.addEventListener('wheel', e => {
+                e.preventDefault();
+                camera.autoRotate = false;
+                camera.autoZoom = false;
+                document.getElementById('autoZoomCheck').checked = false;
+                updateQuickBar();
+                camera.dist *= Math.exp(e.deltaY * 0.001);
+                camera.dist = Math.max(1, Math.min(camera.dist, 200));
+            }, { passive: false });
+
+            // Init
+            document.getElementById('speedSlider').addEventListener('input', e => {
+                timeSpeed = parseFloat(e.target.value);
+                document.getElementById('speedVal').innerText = timeSpeed.toFixed(1) + "x";
+            });
+            document.getElementById('trailSlider').addEventListener('input', e => {
+                trailLength = parseInt(e.target.value);
+                if (!infiniteTrails) document.getElementById('trailVal').innerText = trailLength;
+            });
+            document.getElementById('gSlider').addEventListener('input', e => GRAVITY = parseFloat(e.target.value));
+
+            resize();
+            generateStars(); // Explicit star gen on load
+            window.resetSim('random');
+            window.threeBodyReqId = requestAnimationFrame(loop);
+        }
+    </script>
+</body>
+
+</html>

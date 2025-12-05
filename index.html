@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three-Body Problem Simulation (Full 3D Physics)</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body oncontextmenu="return false;">
+
+    <div id="toggleControls" onclick="toggleMenu()">
+        <span>⚙️ Settings</span>
+    </div>
+
+    <!-- Persistent Quick Bar at Bottom -->
+    <div id="quick-bar">
+        <button class="quick-btn active" id="quickCamera" onclick="window.resetCamera()" title="Auto-Cam">
+            <span style="font-size:16px">🎥</span>
+        </button>
+        <div class="divider"></div>
+        <button class="quick-btn active" id="quickAutoCenter" onclick="window.toggleAutoCenterFromQuick()"
+            title="Auto-Center">
+            <span>◎</span>
+        </button>
+        <button class="quick-btn active" id="quickAutoZoom" onclick="window.toggleAutoZoomFromQuick()"
+            title="Auto-Zoom">
+            <span>🔍</span>
+        </button>
+        <div class="divider"></div>
+        <button class="quick-btn" id="quickPause" onclick="window.togglePause()" title="Play/Pause">
+            <span>⏸</span>
+        </button>
+        <button class="quick-btn" onclick="window.resetSim('random')" title="Restart Random">
+            <span>↻</span>
+        </button>
+        <div class="divider"></div>
+        <div class="quick-slider-container" title="Simulation Speed">
+            <button class="quick-btn small" onclick="window.adjustSpeed(-0.1)">-</button>
+            <span id="quickSpeedDisplay"
+                style="font-size: 12px; font-weight: bold; width: 35px; text-align: center;">1.0x</span>
+            <button class="quick-btn small" onclick="window.adjustSpeed(0.1)">+</button>
+        </div>
+        <div class="divider"></div>
+        <button class="quick-btn" onclick="window.clearTrails()" title="Clear Trails" style="color: #ff88aa;">
+            <span>✕</span>
+        </button>
+    </div>
+
+    <div id="status-board">
+        <!-- JS populates this -->
+    </div>
+
+    <div id="controls" class="hidden">
+        <button class="close-btn" onclick="toggleMenu()">×</button>
+        <h1>Three-Body Problem</h1>
+
+        <div class="button-row">
+            <button class="action-btn" onclick="window.resetSim('figure8')">Figure-8 (2D)</button>
+            <button class="action-btn" onclick="window.resetSim('random')">Chaotic (3D)</button>
+        </div>
+
+        <div class="section-title">Bodies & Tracking</div>
+
+        <div class="body-list" id="bodyListContainer">
+            <!-- JS populates this -->
+        </div>
+
+        <div class="button-row" style="margin-top:8px;">
+            <button class="action-btn" id="centroidBtn" onclick="window.setFollow(-1)">Track Centroid</button>
+            <button class="action-btn" onclick="window.resetCamera()">Reset Cam</button>
+        </div>
+
+        <div class="section-title">Camera Options</div>
+        <div class="checkbox-row">
+            <span>Auto-Center</span>
+            <input type="checkbox" id="autoCenterCheck" checked onchange="window.toggleAutoCenter(this.checked)">
+        </div>
+        <div class="checkbox-row">
+            <span>Auto-Zoom</span>
+            <input type="checkbox" id="autoZoomCheck" checked onchange="window.toggleAutoZoom(this.checked)">
+        </div>
+
+        <div class="section-title">Controls Config</div>
+        <div class="checkbox-row">
+            <span>Invert Rotation X</span>
+            <input type="checkbox" id="invertXCheck" onchange="window.toggleInvertX(this.checked)">
+        </div>
+        <div class="checkbox-row">
+            <span>Invert Rotation Y</span>
+            <input type="checkbox" id="invertYCheck" checked onchange="window.toggleInvertY(this.checked)">
+        </div>
+
+        <div class="section-title">Simulation</div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Speed</span>
+                <span id="speedVal" style="color:#aaa; font-size:11px;">1.0x</span>
+            </div>
+            <input type="range" id="speedSlider" min="0" max="10" step="0.1" value="1.5">
+        </div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Gravitational Constant</span>
+            </div>
+            <input type="range" id="gSlider" min="0.1" max="5" step="0.1" value="1">
+        </div>
+
+        <div class="section-title">Visuals</div>
+
+        <div class="control-group">
+            <div class="checkbox-row">
+                <span>Trail Length</span>
+                <span id="trailVal" style="color:#aaa; font-size:11px;">∞</span>
+            </div>
+            <input type="range" id="trailSlider" min="0" max="2000" step="50" value="600" disabled>
+        </div>
+
+        <div class="checkbox-row">
+            <span>Infinite Trails</span>
+            <input type="checkbox" id="infiniteTrailsCheck" checked
+                onchange="window.toggleInfiniteTrails(this.checked)">
+        </div>
+
+        <div class="button-row">
+            <button class="action-btn" onclick="window.togglePause()" id="pauseBtn">Pause</button>
+            <button class="action-btn danger" onclick="window.clearTrails()">Clear Trails</button>
+        </div>
+
+        <div class="info">
+            <b>Right Drag:</b> Rotate &nbsp;|&nbsp; <b>Scroll:</b> Zoom<br>
+            <b>Left Drag:</b> Pan / Fling Body
+        </div>
+    </div>
+
+    <div id="stats">3D Starfield & Glow Enabled</div>
+
+    <button id="distanceWarning" class="hidden" onclick="window.nudgeBodies()">
+        ⚠️ Drift Detected - Nudge?
+    </button>
+
+    <canvas id="simCanvas"></canvas>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
